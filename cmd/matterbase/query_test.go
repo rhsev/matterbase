@@ -354,6 +354,14 @@ func TestShellQuote(t *testing.T) {
 	if got := shellQuote("has space"); got != "'has space'" {
 		t.Errorf("got %q", got)
 	}
+	// fish reads \\ and \' inside single quotes as escapes, so a backslash
+	// leaves the quotes.
+	if got := shellQuote(`a\b`); got != `'a'\\'b'` {
+		t.Errorf("got %q", got)
+	}
+	if got := shellQuote(`it's c:\`); got != `'it'"'"'s c:'\\''` {
+		t.Errorf("got %q", got)
+	}
 	// zsh reads an unquoted =name as the path of a command.
 	if got := shellQuote("=ls"); got != "'=ls'" {
 		t.Errorf("got %q", got)
@@ -376,7 +384,8 @@ func TestDquoteKeepsHistoryExpansionOut(t *testing.T) {
 		{`end!`, `"end"'!'""`},
 		{`NOT !(c)`, `"NOT "'!'"(c)"`},
 		{`x = '!!'`, `"x = '"'!'""'!'"'"`},
-		{"say \"$HOME\" `id` \\", "\"say \\\"\\$HOME\\\" \\`id\\` \\\\\""},
+		// fish keeps the backslash of \` inside double quotes.
+		{"say \"$HOME\" `id` \\", `"say \"\$HOME\" "'` + "`" + `'"id"'` + "`" + `'" \\"`},
 	}
 	for _, c := range cases {
 		if got := dquote(c.in); got != c.want {

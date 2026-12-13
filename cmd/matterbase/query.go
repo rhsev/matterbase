@@ -146,15 +146,23 @@ func shellQuote(s string) string {
 	if shellSafeRe.MatchString(s) && s[0] != '=' {
 		return s
 	}
-	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
+	return "'" + singleQuoteEscape(s) + "'"
 }
+
+// singleQuoteEscape writes s for the inside of a single-quoted word. A
+// single quote closes the word, stands in double quotes and opens it
+// again. A backslash does the same and stands unquoted as \\: inside
+// single quotes fish reads \\ as one backslash and \' as a quote, where a
+// POSIX shell takes both as they stand.
+var singleQuoteEscape = strings.NewReplacer(`'`, `'"'"'`, `\`, `'\\'`).Replace
 
 var shellSafeRe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
 
 // dquoteEscape escapes s for use inside a double-quoted shell word. The
 // SQL goes in double quotes because it usually holds single-quoted
-// literals; $, backtick and backslash would otherwise be expanded.
-var dquoteEscape = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`").Replace
+// literals; $ and backslash would otherwise be expanded. "!" and the
+// backtick are left to dquote.
+var dquoteEscape = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`).Replace
 
 // dquote writes s as one double-quoted shell word. An interactive bash or
 // zsh reads "!" inside double quotes as a reference to its history, and no
@@ -162,18 +170,24 @@ var dquoteEscape = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\
 // "!", the "!" stands in single quotes, and the word opens again:
 // "a = '"'!'"x'". Before "=" or a blank no shell expands it, so != stays
 // as it is.
+//
+// A backtick leaves the word the same way. A POSIX shell takes \` inside
+// double quotes as a backtick, fish keeps the backslash.
 func dquote(s string) string {
 	var b strings.Builder
 	b.WriteByte('"')
 	for {
-		i := strings.IndexByte(s, '!')
+		i := strings.IndexAny(s, "!`")
 		if i < 0 {
 			break
 		}
 		b.WriteString(dquoteEscape(s[:i]))
-		if i+1 < len(s) && (s[i+1] == '=' || s[i+1] == ' ') {
+		switch {
+		case s[i] == '`':
+			b.WriteString("\"'`'\"")
+		case i+1 < len(s) && (s[i+1] == '=' || s[i+1] == ' '):
 			b.WriteByte('!')
-		} else {
+		default:
 			b.WriteString(`"'!'"`)
 		}
 		s = s[i+1:]

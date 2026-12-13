@@ -412,7 +412,9 @@ const pipeWord = "\x00|"
 // own, on an expansion inside double quotes, and on the two cases an
 // interactive bash or zsh adds: "!" inside double quotes, which refers to
 // the history unless "=" or a blank follows, and an unquoted word that
-// starts with "=", which zsh replaces by a command's path. The command is never
+// starts with "=", which zsh replaces by a command's path. It also fails
+// where fish reads a quoted word differently: on a backslash inside single
+// quotes and on a backtick inside double quotes. The command is never
 // handed to a real shell here: a quoting mistake would run fuzzed text.
 func shellWords(cmd string) ([]string, error) {
 	const safe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-"
@@ -435,8 +437,15 @@ func shellWords(cmd string) ([]string, error) {
 				if end < 0 {
 					return nil, errors.New("single quote is not closed")
 				}
+				if strings.IndexByte(cmd[i+1:i+1+end], '\\') >= 0 {
+					return nil, fmt.Errorf("backslash inside single quotes at byte %d: fish reads it as an escape", i)
+				}
 				word.WriteString(cmd[i+1 : i+1+end])
 				i += end + 2
+			case c == '\\' && i+1 < len(cmd) && cmd[i+1] == '\\':
+				// An unquoted pair of backslashes is one backslash.
+				word.WriteByte('\\')
+				i += 2
 			case c == '"':
 				i++
 				for {
@@ -456,7 +465,9 @@ func shellWords(cmd string) ([]string, error) {
 					}
 					if c == '\\' && i+1 < len(cmd) {
 						switch next := cmd[i+1]; next {
-						case '$', '`', '"', '\\':
+						case '`':
+							return nil, fmt.Errorf("escaped backtick inside double quotes at byte %d: fish keeps the backslash", i)
+						case '$', '"', '\\':
 							word.WriteByte(next)
 							i += 2
 							continue
@@ -488,6 +499,7 @@ func FuzzBuildCommand(f *testing.F) {
 	f.Add("~/notes", "work set", "a=`id`", "path LIKE '%\\%'", "o'b", "", uint8(2), int8(0))
 	f.Add("", "", "", "a = 1\nAND b = 'x\\\ny'", "", "", uint8(7), int8(1))
 	f.Add("/n", "s", "x=$(rm -rf /)", "b = '!foo' -- ; | & > <", "*", "a b", uint8(4), int8(-1))
+	f.Add("/n\\o'te\\", "", "a~\\\\b\\'", "p LIKE '%\\%' AND q = '`x`' AND r = '\\'", "t\\", "", uint8(0), int8(-1))
 	f.Add("=notes", "", "=ls", "a != 1 AND b !~ 'x' AND c = '!' AND NOT !(d) AND e = '!!' AND f!", "!", "=a", uint8(0), int8(-1))
 
 	f.Fuzz(func(t *testing.T, notesDir, set, expr, sql, term, arrays string, flags uint8, depth int8) {
