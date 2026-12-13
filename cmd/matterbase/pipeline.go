@@ -58,7 +58,11 @@ func applySQL(records []Record, where string) ([]Record, string) {
 		_ = tmp.Close()
 		return records, "SQL: " + firstLine(err.Error())
 	}
-	tmp.Close()
+	// A failed Close can mean a short file, which DuckDB would read as
+	// fewer records.
+	if err := tmp.Close(); err != nil {
+		return records, "SQL: " + firstLine(err.Error())
+	}
 
 	safePath := strings.ReplaceAll(tmp.Name(), "'", "''")
 	sql := "SELECT " + rowField + " FROM read_json_auto('" + safePath + "') WHERE " + where
