@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/table"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/table"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/rhsev/matterbase/basekit/theme"
 )
@@ -247,7 +247,7 @@ func (m *Model) SetColumnOverride(keys []string) {
 }
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
-	if key, ok := msg.(tea.KeyMsg); ok && key.String() == "enter" {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "enter" {
 		if rec, i, ok := m.Current(); ok {
 			return m, func() tea.Msg { return Selected{rec, i} }
 		}
@@ -283,16 +283,16 @@ func (m *Model) SetSize(w, h int) {
 }
 
 // applyHeight sizes the inner table so its View never exceeds the height
-// SetSize asked for. bubbles/table v1.0.0 doesn't fully account for the
+// SetSize asked for. bubbles/table v1.0.0 didn't fully account for the
 // header's border-bottom line: with theme.Table()'s bordered header,
-// View() comes out one line taller than SetHeight asked for — and by how
-// much depends on the current columns/rows, so this runs from SetSize
-// AND at the end of SetRecords (the empty table measures differently
+// View() came out one line taller than SetHeight asked for — and by how
+// much depended on the current columns/rows, so this runs from SetSize
+// AND at the end of SetRecords (the empty table measured differently
 // than a filled one; sizing typically happens before the first records
-// arrive). A frame even one line over the terminal budget makes the
-// terminal scroll and desyncs Bubble Tea's renderer (duplicated headers,
-// lost underline). Self-calibrating instead of hardcoding the off-by-one
-// so a future bubbles or theme change can't silently reintroduce it.
+// arrive). bubbles v2 keeps the height. The check stays: a frame even one
+// line over the terminal budget makes the terminal scroll, and measuring
+// instead of trusting SetHeight means a future bubbles or theme change
+// can't silently bring that back.
 func (m *Model) applyHeight() {
 	if m.height <= 0 {
 		return

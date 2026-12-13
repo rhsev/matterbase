@@ -14,8 +14,8 @@ import (
 	"sort"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/rhsev/matterbase/basekit/cycler"
 	bkexec "github.com/rhsev/matterbase/basekit/exec"
@@ -422,13 +422,9 @@ func (m appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.applyLayout()
-		// A full repaint resets bubbletea's line-diff bookkeeping
-		// (lastRenderedLines): the renderer skips redrawing any line
-		// that's byte-identical to the previous frame, tracking row
-		// position by line COUNT, not the terminal's actual cursor
-		// row. A resize is exactly when that count is most likely to
-		// have drifted from what's really on screen; ClearScreen
-		// forces every line to be rewritten from a known-good state.
+		// A full repaint: after a resize the terminal may hold rows the
+		// renderer no longer accounts for. ClearScreen has every row
+		// written again from a known state.
 		return m, tea.ClearScreen
 
 	case refreshRequestMsg:
@@ -437,8 +433,8 @@ func (m appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case pipelineDoneMsg:
 		cmd := m.finishQuery(msg)
 		// New records usually mean a new column set (recordtable
-		// re-fits/re-ranks columns per SetRecords), the header text
-		// itself changes — the same repaint-desync risk as a resize.
+		// re-fits/re-ranks columns per SetRecords) and a new header, so
+		// the frame is repainted in full here as well.
 		return m, tea.Batch(cmd, tea.ClearScreen)
 
 	case recordtable.Highlighted:
@@ -485,7 +481,7 @@ func (m appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case input.Submitted:
 		return m.handleSubmitted(msg)
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 	}
 
@@ -616,7 +612,7 @@ func (m *appModel) setFocus(zone focusZone) tea.Cmd {
 // clipboard.
 var copyToClipboard = bkexec.Copy
 
-func (m appModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m appModel) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		cmd := m.setFocus(focusTable)
@@ -697,7 +693,7 @@ func (m appModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-func (m appModel) routeToFocusedInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m appModel) routeToFocusedInput(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch m.focus {
 	case focusSQL:
@@ -786,7 +782,7 @@ func (m *appModel) openPicker() {
 // to the regular Update, so it isn't lost behind the overlay.
 func (m appModel) updatePicking(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "c", "esc", "q":
 			m.picking = false
@@ -905,7 +901,16 @@ func clampBox(s string, width, height int) string {
 	return lipgloss.NewStyle().MaxWidth(width).MaxHeight(max(height, 1)).Render(frame.Sanitize(s))
 }
 
-func (m appModel) View() string {
+// View hands the frame to Bubble Tea. The program runs on the alternate
+// screen, which the view asks for.
+func (m appModel) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+	return v
+}
+
+// render builds the frame: exactly the terminal's height, never wider.
+func (m appModel) render() string {
 	if m.width == 0 {
 		return ""
 	}
@@ -939,12 +944,14 @@ func (m appModel) View() string {
 		tablePane = theme.PaneFocused
 	}
 	tableContent := clampBox(m.table.View(), s.TableWidth-2, s.MainHeight-2)
-	table := tablePane.Width(s.TableWidth - 2).Height(s.MainHeight - 2).Render(tableContent)
+	// Width and Height of a style are the size of the whole box, border
+	// included.
+	table := tablePane.Width(s.TableWidth).Height(s.MainHeight).Render(tableContent)
 
 	var previewBox string
 	if m.prev.Visible() {
 		previewContent := clampBox(m.prev.View(), s.PreviewWidth-2, s.MainHeight-2)
-		previewBox = theme.Pane.Width(s.PreviewWidth - 2).Height(s.MainHeight - 2).Render(previewContent)
+		previewBox = theme.Pane.Width(s.PreviewWidth).Height(s.MainHeight).Render(previewContent)
 	}
 
 	main := frame.JoinRow(builder, table, previewBox)
@@ -1038,7 +1045,7 @@ func main() {
 	m := newAppModel(cfg)
 	m.overrides = overrides
 	err := runWithCache(m.cachePath, func() error {
-		_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
+		_, err := tea.NewProgram(m).Run()
 		return err
 	})
 	if err != nil {

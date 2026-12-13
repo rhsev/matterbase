@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/rhsev/matterbase/basekit/theme"
 )
 
 func press(t *testing.T, m *Model, key string) tea.Cmd {
 	t.Helper()
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)})
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: []rune(key)[0], Text: key})
 	*m = updated
 	return cmd
 }
@@ -53,12 +53,12 @@ func TestLeftCyclesBackwardAndWraps(t *testing.T) {
 
 func TestArrowKeysAlsoWork(t *testing.T) {
 	m := New(Config{Options: []string{"a", "b"}})
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	m = updated
 	if got := m.Value(); got != "b" {
 		t.Errorf("KeyRight: Value() = %q, want %q", got, "b")
 	}
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyLeft})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
 	m = updated
 	if got := m.Value(); got != "a" {
 		t.Errorf("KeyLeft: Value() = %q, want %q", got, "a")

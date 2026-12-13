@@ -7,7 +7,7 @@ package frame
 import (
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
 // Config describes which zones are active and their preferred sizes. The

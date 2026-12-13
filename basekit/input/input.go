@@ -5,13 +5,13 @@
 package input
 
 import (
+	"image/color"
 	"sync/atomic"
 	"time"
 
-	"github.com/charmbracelet/bubbles/cursor"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/rhsev/matterbase/basekit/theme"
 )
@@ -81,6 +81,23 @@ type Model struct {
 	debounce time.Duration
 }
 
+// styles are the text input's styles: prompt and text in the terminal's
+// own colour, focused or not, a muted placeholder, and a static cursor. A
+// blinking cursor redraws the whole app frame twice a second for nothing.
+func styles() textinput.Styles {
+	state := textinput.StyleState{
+		Text:        lipgloss.NewStyle(),
+		Prompt:      lipgloss.NewStyle(),
+		Placeholder: lipgloss.NewStyle().Foreground(lipgloss.Color("240")),
+		Suggestion:  lipgloss.NewStyle().Foreground(lipgloss.Color("240")),
+	}
+	return textinput.Styles{
+		Focused: state,
+		Blurred: state,
+		Cursor:  textinput.CursorStyle{Shape: tea.CursorBlock, Blink: false},
+	}
+}
+
 func New(cfg Config) Model {
 	if cfg.Width <= 0 {
 		cfg.Width = 20
@@ -89,11 +106,9 @@ func New(cfg Config) Model {
 		cfg.Debounce = DefaultDebounce
 	}
 	ti := textinput.New()
-	// A static cursor: a blinking one redraws the whole app frame twice a
-	// second for nothing.
-	ti.Cursor.SetMode(cursor.CursorStatic)
+	ti.SetStyles(styles())
 	ti.Placeholder = cfg.Placeholder
-	ti.Width = cfg.Width - 2 // border consumes 2 columns
+	ti.SetWidth(cfg.Width - 2) // border consumes 2 columns
 	return Model{id: int(lastID.Add(1)), ti: ti, cfg: cfg, width: cfg.Width, debounce: cfg.Debounce}
 }
 
@@ -118,7 +133,7 @@ func (m *Model) SetValue(v string) {
 
 func (m *Model) SetWidth(w int) {
 	m.width = w
-	m.ti.Width = max(w-2, 0)
+	m.ti.SetWidth(max(w-2, 0))
 }
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
@@ -130,7 +145,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	if key, ok := msg.(tea.KeyMsg); ok && key.Type == tea.KeyEnter {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.Code == tea.KeyEnter {
 		sub := Submitted{Value: m.ti.Value(), Pending: m.settled != m.gen}
 		m.gen++ // a tick still on its way is stale now
 		m.settled = m.gen
@@ -157,11 +172,11 @@ func (m Model) View() string {
 	style := lipgloss.NewStyle().
 		Border(lipgloss.NormalBorder()).
 		BorderForeground(m.borderColor()).
-		Width(max(m.width-2, 0))
+		Width(m.width) // the whole box, border included
 	return style.Render(m.ti.View())
 }
 
-func (m Model) borderColor() lipgloss.Color {
+func (m Model) borderColor() color.Color {
 	if !m.ti.Focused() {
 		return theme.Border
 	}

@@ -6,8 +6,10 @@
 package cycler
 
 import (
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"image/color"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/rhsev/matterbase/basekit/theme"
 )
@@ -98,7 +100,7 @@ func (m *Model) SetOptions(opts []string) {
 func (m *Model) SetWidth(w int) { m.width = w }
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
-	key, ok := msg.(tea.KeyMsg)
+	key, ok := msg.(tea.KeyPressMsg)
 	if !ok || len(m.options) == 0 {
 		return m, nil
 	}
@@ -156,11 +158,11 @@ func (m Model) View() string {
 	return lipgloss.NewStyle().
 		Border(lipgloss.NormalBorder()).
 		BorderForeground(m.borderColor()).
-		Width(innerWidth).
+		Width(m.width). // the whole box, border included
 		Render(content)
 }
 
-func (m Model) borderColor() lipgloss.Color {
+func (m Model) borderColor() color.Color {
 	if !m.focused {
 		return theme.Border
 	}

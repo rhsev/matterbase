@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func items() []Item {
@@ -14,8 +14,8 @@ func items() []Item {
 
 func TestToggleEmitsAndFlips(t *testing.T) {
 	m := New(items())
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m, cmd := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
 	if cmd == nil {
 		t.Fatal("toggle should emit a command")
 	}
@@ -34,7 +34,7 @@ func TestToggleEmitsAndFlips(t *testing.T) {
 func TestCursorBoundsAndSetItems(t *testing.T) {
 	m := New(items())
 	for range 10 {
-		m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 	if m.cursor != 2 {
 		t.Fatalf("cursor = %d, want 2 (clamped)", m.cursor)
@@ -74,7 +74,7 @@ func collectMsgs(cmd tea.Cmd) []tea.Msg {
 
 func TestClearDeactivatesEveryActiveItem(t *testing.T) {
 	m := New([]Item{{"alpha", true}, {"beta", false}, {"gamma", true}})
-	m, cmd := m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	m, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	if cmd == nil {
 		t.Fatal("clearing active items should emit commands")
 	}
@@ -99,16 +99,16 @@ func TestClearDeactivatesEveryActiveItem(t *testing.T) {
 
 func TestClearWithNothingActiveEmitsNoCommand(t *testing.T) {
 	m := New(items()[1:]) // beta, gamma — both inactive
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
 	if cmd != nil {
 		t.Error("clearing with nothing active must not emit a command")
 	}
 }
 
 func TestClearWithDeleteAndCtrlU(t *testing.T) {
-	for _, key := range []tea.KeyType{tea.KeyDelete, tea.KeyCtrlU} {
+	for _, key := range []tea.KeyPressMsg{{Code: tea.KeyDelete}, {Code: 'u', Mod: tea.ModCtrl}} {
 		m := New(items()) // alpha active
-		m, cmd := m.Update(tea.KeyMsg{Type: key})
+		m, cmd := m.Update(key)
 		if cmd == nil {
 			t.Fatalf("key %v should clear the active item", key)
 		}

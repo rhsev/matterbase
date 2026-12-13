@@ -7,7 +7,7 @@
 package preview
 
 import (
-	"github.com/charmbracelet/bubbles/viewport"
+	"charm.land/bubbles/v2/viewport"
 
 	"github.com/rhsev/matterbase/basekit/theme"
 )
@@ -22,7 +22,7 @@ type Model struct {
 }
 
 func New() Model {
-	return Model{vp: viewport.New(0, 0), visible: true}
+	return Model{vp: viewport.New(), visible: true}
 }
 
 // SetTitle sets the title line's two parts: the record's label (e.g. the
@@ -50,7 +50,7 @@ func (m *Model) ScrollLines(n int) {
 }
 
 // ScrollPages scrolls by n pages, down for positive n, up for negative.
-func (m *Model) ScrollPages(n int) { m.ScrollLines(n * max(m.vp.Height, 1)) }
+func (m *Model) ScrollPages(n int) { m.ScrollLines(n * max(m.vp.Height(), 1)) }
 
 // Toggle flips visibility.
 func (m *Model) Toggle() { m.visible = !m.visible }
@@ -62,8 +62,8 @@ func (m Model) Visible() bool { return m.visible }
 // (already the inner area within any border the caller draws). One line
 // is reserved for the title and one blank line beneath it.
 func (m *Model) SetSize(w, h int) {
-	m.vp.Width = w
-	m.vp.Height = max(h-2, 0)
+	m.vp.SetWidth(w)
+	m.vp.SetHeight(max(h-2, 0))
 }
 
 // View renders the title line and viewport, or "" when hidden — hidden

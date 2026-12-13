@@ -23,8 +23,8 @@ import (
 	"os"
 	"path/filepath"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/rhsev/matterbase/basekit/recordtable"
 	"github.com/rhsev/matterbase/basekit/theme"
@@ -96,7 +96,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// An open overlay captures all key input before anything underneath.
 	if m.picking {
 		switch msg := msg.(type) {
-		case tea.KeyMsg:
+		case tea.KeyPressMsg:
 			switch msg.String() {
 			case "c", "esc", "q":
 				m.picking = false
@@ -119,7 +119,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.table.SetSize(msg.Width, msg.Height-2)
 		return m, nil
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
@@ -156,7 +156,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-func (m model) View() string {
+func (m model) View() tea.View {
 	status := m.status
 	if status == "" {
 		status = fmt.Sprintf("%d records — j/k move, enter select, c columns, r reload, q quit", m.table.Len())
@@ -168,9 +168,9 @@ func (m model) View() string {
 			theme.Title.Render("columns") + "\n\n" + m.picker.View() +
 				"\n\n" + theme.Label.Render("space toggle · backspace clear all · esc close"),
 		)
-		// Draw the overlay centered over the content area. lipgloss v1
-		// has no true compositing; Place fills the area around the panel,
-		// which reads as a dimmed modal and is deliberately good enough.
+		// Draw the overlay centered over the content area. Place does no
+		// compositing; it fills the area around the panel, which reads as
+		// a dimmed modal and is deliberately good enough.
 		content = lipgloss.Place(
 			m.width, m.height-2,
 			lipgloss.Center, lipgloss.Center,
@@ -178,7 +178,9 @@ func (m model) View() string {
 		)
 	}
 
-	return content + "\n" + theme.StatusBar.Width(m.width).Render(status)
+	v := tea.NewView(content + "\n" + theme.StatusBar.Width(m.width).Render(status))
+	v.AltScreen = true
+	return v
 }
 
 func leadValue(rec recordtable.Record) string {
@@ -210,10 +212,7 @@ func main() {
 	})
 	tbl.SetRecords(recs)
 
-	prog := tea.NewProgram(
-		model{table: tbl, source: source},
-		tea.WithAltScreen(),
-	)
+	prog := tea.NewProgram(model{table: tbl, source: source})
 	if _, err := prog.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)

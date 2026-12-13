@@ -7,8 +7,8 @@ package togglelist
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/rhsev/matterbase/basekit/theme"
 )
@@ -62,7 +62,7 @@ func (m Model) ActiveLabels() []string {
 }
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
-	key, ok := msg.(tea.KeyMsg)
+	key, ok := msg.(tea.KeyPressMsg)
 	if !ok || len(m.items) == 0 {
 		return m, nil
 	}
@@ -75,7 +75,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		if m.cursor < len(m.items)-1 {
 			m.cursor++
 		}
-	case " ", "enter":
+	case "space", "enter":
 		m.items[m.cursor].Active = !m.items[m.cursor].Active
 		it, i := m.items[m.cursor], m.cursor
 		return m, func() tea.Msg { return Toggled{Index: i, Item: it} }

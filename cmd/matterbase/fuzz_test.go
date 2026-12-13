@@ -13,8 +13,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/rhsev/grubber/entry"
 )
 
@@ -749,7 +749,7 @@ func FuzzViewFrame(f *testing.F) {
 		check := func(step string) {
 			t.Helper()
 			am := model.(appModel)
-			view := am.View()
+			view := am.render()
 			// Known finding, kept in testdata/fuzz/FuzzViewFrame/sql-with-line-break:
 			// the top bar shows the yank command on one line and cuts it at
 			// the width, but a line break in it stays. A config with a
@@ -787,20 +787,20 @@ func FuzzViewFrame(f *testing.F) {
 			if i >= 12 {
 				break
 			}
-			var msg tea.KeyMsg
+			var msg tea.KeyPressMsg
 			switch key {
 			case 'j':
-				msg = tea.KeyMsg{Type: tea.KeyDown}
+				msg = tea.KeyPressMsg{Code: tea.KeyDown}
 			case 'k':
-				msg = tea.KeyMsg{Type: tea.KeyUp}
+				msg = tea.KeyPressMsg{Code: tea.KeyUp}
 			case ' ':
-				msg = tea.KeyMsg{Type: tea.KeySpace}
+				msg = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
 			case 'T':
-				msg = tea.KeyMsg{Type: tea.KeyTab}
+				msg = tea.KeyPressMsg{Code: tea.KeyTab}
 			case 'E':
-				msg = tea.KeyMsg{Type: tea.KeyEsc}
+				msg = tea.KeyPressMsg{Code: tea.KeyEscape}
 			case 'p', 'c', 'm', '/', 'f', 't', 'x', '-':
-				msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{key}}
+				msg = tea.KeyPressMsg{Code: key, Text: string(key)}
 			default:
 				continue
 			}

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // drive feeds msg through Update and then runs the resulting command
@@ -68,7 +68,7 @@ func newFlowModelWith(t *testing.T, cfg *Config) appModel {
 	return m
 }
 
-func typeKey(r rune) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}} }
+func typeKey(r rune) tea.KeyPressMsg { return tea.KeyPressMsg{Code: r, Text: string(r)} }
 
 func TestTypingInFilenameRunsQueryAfterDebounce(t *testing.T) {
 	m := newFlowModel(t)
@@ -89,7 +89,7 @@ func TestEnterInFulltextRunsQuery(t *testing.T) {
 	m.setFocus(focusFulltext)
 	m.fulltextIn.SetValue("needle")
 
-	m, queries := drive(t, m, tea.KeyMsg{Type: tea.KeyEnter})
+	m, queries := drive(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	if m.state.FulltextTerm != "needle" {
 		t.Errorf("FulltextTerm = %q, want %q", m.state.FulltextTerm, "needle")
@@ -110,7 +110,7 @@ func TestDebouncedQueryRunsAfterFocusMovedAway(t *testing.T) {
 
 	next, cmd := m.Update(typeKey('x'))
 	m = next.(appModel)
-	m, _ = drive(t, m, tea.KeyMsg{Type: tea.KeyEsc})
+	m, _ = drive(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
 	if m.focus != focusTable {
 		t.Fatalf("focus = %v, want focusTable", m.focus)
 	}

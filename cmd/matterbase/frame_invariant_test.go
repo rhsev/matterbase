@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 // drainCmds feeds a command's messages back into the model until
@@ -88,7 +88,7 @@ func TestFrameNeverExceedsTerminal(t *testing.T) {
 			}
 			for _, mode := range []string{"whole", "compact", "record"} {
 				for i := 0; i < model.(appModel).table.Len(); i++ {
-					view := model.(appModel).View()
+					view := model.(appModel).render()
 					if h := lipgloss.Height(view); h != H {
 						t.Fatalf("mode=%s row=%d: frame height %d, terminal %d", mode, i, h, H)
 					}
@@ -99,11 +99,11 @@ func TestFrameNeverExceedsTerminal(t *testing.T) {
 						t.Fatalf("mode=%s row=%d: raw control char %q in frame — width math and terminal will disagree", mode, i, view[loc[0]:loc[1]])
 					}
 					var cmd tea.Cmd
-					model, cmd = model.Update(tea.KeyMsg{Type: tea.KeyDown})
+					model, cmd = model.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 					model = drainCmds(model, cmd)
 				}
 				var cmd tea.Cmd
-				model, cmd = model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}})
+				model, cmd = model.Update(tea.KeyPressMsg{Code: 'm', Text: "m"})
 				model = drainCmds(model, cmd)
 			}
 		})

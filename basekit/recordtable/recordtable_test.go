@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func testRecords() []Record {
@@ -65,7 +65,7 @@ func TestCursorPreservedAcrossReload(t *testing.T) {
 
 	// move cursor to the last row
 	for range 2 {
-		m, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 	if _, i, _ := m.Current(); i != 2 {
 		t.Fatalf("cursor = %d, want 2", i)
@@ -95,7 +95,7 @@ func TestUpdateEmitsHighlightedAndSelected(t *testing.T) {
 	m.SetSize(80, 10)
 	m.SetRecords(testRecords())
 
-	m2, cmd := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m2, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if cmd == nil {
 		t.Fatal("cursor move should emit a command")
 	}
@@ -103,7 +103,7 @@ func TestUpdateEmitsHighlightedAndSelected(t *testing.T) {
 		t.Fatalf("Highlighted.Index = %d, want 1", msg.Index)
 	}
 
-	_, cmd = m2.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	_, cmd = m2.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if cmd == nil {
 		t.Fatal("enter should emit a command")
 	}
@@ -283,10 +283,9 @@ func TestResizeRefitsColumnsAndKeepsHeaderRowWidthConsistent(t *testing.T) {
 }
 
 func TestViewNeverTallerThanSetSize(t *testing.T) {
-	// bubbles/table v1.0.0 renders one line taller than SetHeight with a
-	// bordered header; SetSize self-calibrates. A view taller than asked
-	// breaks the app's fixed frame budget (terminal scroll, renderer
-	// desync).
+	// bubbles/table v1.0.0 rendered one line taller than SetHeight with a
+	// bordered header; SetSize measures and corrects. A view taller than
+	// asked breaks the app's fixed frame budget (terminal scroll).
 	m := New(Config{})
 	recs := make([]Record, 50)
 	for i := range recs {

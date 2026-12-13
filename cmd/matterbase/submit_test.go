@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/rhsev/matterbase/basekit/input"
 )
@@ -79,7 +79,7 @@ func TestTypingThenEnterRunsOneQuery(t *testing.T) {
 	m.setFocus(focusFilename)
 
 	m, typed := drive(t, m, typeKey('x'))
-	m, entered := drive(t, m, tea.KeyMsg{Type: tea.KeyEnter})
+	m, entered := drive(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	if typed != 1 || entered != 0 {
 		t.Errorf("queries: %d after typing, %d after Enter, want 1 and 0", typed, entered)

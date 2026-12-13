@@ -4,14 +4,14 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/rhsev/matterbase/basekit/theme"
 )
 
 func typeRune(t *testing.T, m *Model, r rune) tea.Cmd {
 	t.Helper()
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
 	*m = updated
 	return cmd
 }
@@ -97,7 +97,7 @@ func TestSubmittedOnEnterBypassesDebounce(t *testing.T) {
 	m.Focus()
 	typeRune(t, &m, 'z')
 
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	msg := cmd()
 	sub, ok := msg.(Submitted)
 	if !ok {
@@ -168,7 +168,7 @@ func TestEnterBeforeTheDebounceCancelsIt(t *testing.T) {
 	m.Focus()
 	tick := tickOf(typeRune(t, &m, 'a'))
 
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated
 	if sub := cmd().(Submitted); !sub.Pending {
 		t.Error("Submitted.Pending = false, want true: no Debounced has reported the value")
@@ -191,7 +191,7 @@ func TestEnterAfterTheDebounceHasNothingPending(t *testing.T) {
 	}
 
 	for i := range 2 {
-		updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		updated, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 		m = updated
 		if sub := cmd().(Submitted); sub.Pending || sub.Value != "a" {
 			t.Errorf("Enter %d: Submitted = %+v, want value a and nothing pending", i+1, sub)

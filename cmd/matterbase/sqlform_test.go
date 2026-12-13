@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/rhsev/matterbase/basekit/input"
 )
@@ -65,8 +65,8 @@ func TestSQLFormBuildsClauseAndAppendsToSQL(t *testing.T) {
 	m.state.SQLWhere = "amount > 100"
 	m.sqlIn.SetValue(m.state.SQLWhere)
 	m.formField.SetOptions([]string{"status", "amount"}) // right -> "status"
-	m.formField, _ = m.formField.Update(tea.KeyMsg{Type: tea.KeyRight})
-	m.formOp, _ = m.formOp.Update(tea.KeyMsg{Type: tea.KeyRight}) // right -> "="
+	m.formField, _ = m.formField.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	m.formOp, _ = m.formOp.Update(tea.KeyPressMsg{Code: tea.KeyRight}) // right -> "="
 	m.focus = focusFormValue
 
 	updated, _ := m.handleSubmitted(input.Submitted{Value: "active"})
@@ -113,7 +113,7 @@ func TestSQLFormWithoutOperatorShowsErrorAndKeepsFocus(t *testing.T) {
 	defer func() { _ = os.Remove(m.cachePath) }()
 
 	m.formField.SetOptions([]string{"status"})
-	m.formField, _ = m.formField.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.formField, _ = m.formField.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	// formOp is untouched and starts blank.
 	m.focus = focusFormValue
 
@@ -136,9 +136,9 @@ func TestSQLFormIsNullNeedsNoValue(t *testing.T) {
 	defer func() { _ = os.Remove(m.cachePath) }()
 
 	m.formField.SetOptions([]string{"binder"})
-	m.formField, _ = m.formField.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.formField, _ = m.formField.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	for m.formOp.Value() != "IS NULL" {
-		m.formOp, _ = m.formOp.Update(tea.KeyMsg{Type: tea.KeyRight})
+		m.formOp, _ = m.formOp.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	}
 	m.focus = focusFormValue
 

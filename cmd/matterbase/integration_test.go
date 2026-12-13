@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // TestIntegrationRealGrubberData exercises the extract → replay → render

@@ -57,19 +57,19 @@ func TestViewShowsTitleAndMode(t *testing.T) {
 func TestSetSizeReservesTitleLines(t *testing.T) {
 	m := New()
 	m.SetSize(40, 10)
-	if m.vp.Width != 40 {
-		t.Errorf("viewport width = %d, want 40", m.vp.Width)
+	if m.vp.Width() != 40 {
+		t.Errorf("viewport width = %d, want 40", m.vp.Width())
 	}
-	if m.vp.Height != 8 {
-		t.Errorf("viewport height = %d, want 8 (10 - title line - blank line)", m.vp.Height)
+	if m.vp.Height() != 8 {
+		t.Errorf("viewport height = %d, want 8 (10 - title line - blank line)", m.vp.Height())
 	}
 }
 
 func TestSetSizeNeverNegative(t *testing.T) {
 	m := New()
 	m.SetSize(10, 1)
-	if m.vp.Height != 0 {
-		t.Errorf("viewport height = %d, want 0 (clamped, not negative)", m.vp.Height)
+	if m.vp.Height() != 0 {
+		t.Errorf("viewport height = %d, want 0 (clamped, not negative)", m.vp.Height())
 	}
 }
 
