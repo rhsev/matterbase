@@ -6,7 +6,7 @@ require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/bubbletea/v2 v2.3.0
 	charm.land/lipgloss/v2 v2.1.1
-	github.com/rhsev/grubber v0.22.0
+	github.com/rhsev/grubber v0.22.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 
