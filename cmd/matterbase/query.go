@@ -205,8 +205,12 @@ var sqlKeywords = func() map[string]bool {
 	return m
 }()
 
+// sqlIdent writes a field name as an identifier. between is quoted although
+// DuckDB takes it bare: removeLastClause reads a bare between as the
+// keyword whose AND is no split point.
 func sqlIdent(field string) string {
-	if simpleIdentRe.MatchString(field) && !sqlKeywords[strings.ToLower(field)] {
+	lower := strings.ToLower(field)
+	if simpleIdentRe.MatchString(field) && !sqlKeywords[lower] && lower != "between" {
 		return field
 	}
 	return `"` + strings.ReplaceAll(field, `"`, `""`) + `"`

@@ -210,7 +210,7 @@ func checkClause(t *testing.T, clause, field, op, value string) {
 	switch id := tokens[0]; {
 	case id.text != field:
 		fail("the identifier is not the field")
-	case id.kind == 'w' && (!simpleIdentRe.MatchString(field) || sqlKeywords[strings.ToLower(field)]):
+	case id.kind == 'w' && (!simpleIdentRe.MatchString(field) || sqlKeywords[strings.ToLower(field)] || strings.EqualFold(field, "between")):
 		fail("the field needs quotes and has none")
 	case id.kind != 'w' && id.kind != 'i':
 		fail("the field is no identifier")
@@ -316,18 +316,7 @@ func FuzzSQLForm(f *testing.F) {
 		}
 		checkClause(t, second, field2, "=", value2)
 		both := appendClause(clause, second)
-		// Known finding, kept in testdata/fuzz/FuzzSQLForm/field-named-between:
-		// DuckDB takes between as a bare column name, so the form leaves it
-		// without quotes, and removeLastClause reads it as the keyword whose
-		// AND is no split point. "-" then clears the whole SQL instead of
-		// the last clause. Either fix changes what the form writes or what
-		// "-" removes, so it waits for a decision.
 		if got := removeLastClause(both); got != clause {
-			for _, name := range []string{field, field2} {
-				if strings.EqualFold(strings.TrimSpace(name), "between") {
-					t.Skipf("field named between: removing the last clause of %q leaves %q", both, got)
-				}
-			}
 			t.Fatalf("removing the last clause of %q leaves %q, want %q", both, got, clause)
 		}
 	})

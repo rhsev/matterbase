@@ -262,6 +262,8 @@ func TestBuildClause(t *testing.T) {
 		{"binder", "IN", "a, b, 3", "binder IN ('a', 'b', 3)"},
 		{"name", "=", "o'brien", "name = 'o''brien'"},
 		{"my field", "=", "x", `"my field" = 'x'`},
+		// Quoted so that "-" does not read it as the keyword.
+		{"between", "=", "1", `"between" = 1`},
 		{"end", "IS NULL", "", `"end" IS NULL`},
 		{"Order", "=", "1", `"Order" = 1`},
 		{"null", "=", "x", `"null" = 'x'`},
@@ -291,7 +293,7 @@ func TestBuildClauseRunsInDuckDB(t *testing.T) {
 	if _, err := exec.LookPath("duckdb"); err != nil {
 		t.Skip("duckdb not on PATH")
 	}
-	fields := []string{"status", "type", "my field"}
+	fields := []string{"status", "type", "my field", "between"}
 	for k := range sqlKeywords {
 		fields = append(fields, k)
 	}
@@ -336,6 +338,7 @@ func TestRemoveLastClause(t *testing.T) {
 		{`"my and col" = 1 AND b = 2`, `"my and col" = 1`},
 		{"brand = 1 AND android = 2", "brand = 1"},
 		{"(a = 1 AND b = 2) AND c = 3", "(a = 1 AND b = 2)"},
+		{`"between" = 1 AND b = 2`, `"between" = 1`},
 	}
 	for _, c := range cases {
 		if got := removeLastClause(c.sql); got != c.want {
