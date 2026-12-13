@@ -409,7 +409,10 @@ const pipeWord = "\x00|"
 // shellWords splits a command line into words by the quoting rules of a
 // POSIX shell. It fails where the shell would do more than take a
 // character as it stands: on an unquoted character with a meaning of its
-// own, and on an expansion inside double quotes. The command is never
+// own, on an expansion inside double quotes, and on the two cases an
+// interactive bash or zsh adds: "!" inside double quotes, which refers to
+// the history unless "=" or a blank follows, and an unquoted word that
+// starts with "=", which zsh replaces by a command's path. The command is never
 // handed to a real shell here: a quoting mistake would run fuzzed text.
 func shellWords(cmd string) ([]string, error) {
 	const safe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-"
@@ -448,6 +451,9 @@ func shellWords(cmd string) ([]string, error) {
 					if c == '$' || c == '`' {
 						return nil, fmt.Errorf("%q expands inside double quotes at byte %d", c, i)
 					}
+					if c == '!' && (i+1 >= len(cmd) || cmd[i+1] != '=' && cmd[i+1] != ' ') {
+						return nil, fmt.Errorf("\"!\" refers to the history inside double quotes at byte %d", i)
+					}
 					if c == '\\' && i+1 < len(cmd) {
 						switch next := cmd[i+1]; next {
 						case '$', '`', '"', '\\':
@@ -461,6 +467,8 @@ func shellWords(cmd string) ([]string, error) {
 					word.WriteByte(c)
 					i++
 				}
+			case c == '=' && word.Len() == 0 && (i == 0 || cmd[i-1] == ' '):
+				return nil, fmt.Errorf("unquoted word starts with \"=\" at byte %d", i)
 			case strings.IndexByte(safe, c) >= 0:
 				word.WriteByte(c)
 				i++
@@ -480,6 +488,7 @@ func FuzzBuildCommand(f *testing.F) {
 	f.Add("~/notes", "work set", "a=`id`", "path LIKE '%\\%'", "o'b", "", uint8(2), int8(0))
 	f.Add("", "", "", "a = 1\nAND b = 'x\\\ny'", "", "", uint8(7), int8(1))
 	f.Add("/n", "s", "x=$(rm -rf /)", "b = '!foo' -- ; | & > <", "*", "a b", uint8(4), int8(-1))
+	f.Add("=notes", "", "=ls", "a != 1 AND b !~ 'x' AND c = '!' AND NOT !(d) AND e = '!!' AND f!", "!", "=a", uint8(0), int8(-1))
 
 	f.Fuzz(func(t *testing.T, notesDir, set, expr, sql, term, arrays string, flags uint8, depth int8) {
 		for _, s := range []string{notesDir, set, expr, sql, term, arrays} {

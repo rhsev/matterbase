@@ -354,7 +354,40 @@ func TestShellQuote(t *testing.T) {
 	if got := shellQuote("has space"); got != "'has space'" {
 		t.Errorf("got %q", got)
 	}
+	// zsh reads an unquoted =name as the path of a command.
+	if got := shellQuote("=ls"); got != "'=ls'" {
+		t.Errorf("got %q", got)
+	}
+	if got := shellQuote("status=active"); got != "status=active" {
+		t.Errorf("got %q", got)
+	}
 	if got := shellQuote(""); got != "''" {
 		t.Errorf("got %q", got)
+	}
+}
+
+// An interactive bash or zsh reads "!" inside double quotes as a reference
+// to its history, except before "=" or a blank.
+func TestDquoteKeepsHistoryExpansionOut(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{`a != 1`, `"a != 1"`},
+		{`a ! b`, `"a ! b"`},
+		{`b = '!foo'`, `"b = '"'!'"foo'"`},
+		{`end!`, `"end"'!'""`},
+		{`NOT !(c)`, `"NOT "'!'"(c)"`},
+		{`x = '!!'`, `"x = '"'!'""'!'"'"`},
+		{"say \"$HOME\" `id` \\", "\"say \\\"\\$HOME\\\" \\`id\\` \\\\\""},
+	}
+	for _, c := range cases {
+		if got := dquote(c.in); got != c.want {
+			t.Errorf("dquote(%q) = %s, want %s", c.in, got, c.want)
+		}
+	}
+
+	q := QueryState{SQLWhere: "name = '!x'"}
+	want := `grubber extract /n -a | duckdb -json -c "SELECT * FROM read_json_auto('/dev/stdin') WHERE name = '"'!'"x'"`
+	t.Setenv("GRUBBER", "")
+	if got := q.BuildCommand("/n", BuildCommandOpts{}); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }

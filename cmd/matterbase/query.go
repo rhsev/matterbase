@@ -5,7 +5,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"regexp"
 	"slices"
@@ -132,18 +131,19 @@ func (q *QueryState) BuildCommand(notesDir string, opts BuildCommandOpts) string
 	}
 	cmd := strings.Join(parts, " ")
 	if sql := q.EffectiveSQL(); sql != "" {
-		cmd += fmt.Sprintf(` | duckdb -json -c "SELECT * FROM read_json_auto('/dev/stdin') WHERE %s"`, dquoteEscape(sql))
+		cmd += " | duckdb -json -c " + dquote("SELECT * FROM read_json_auto('/dev/stdin') WHERE "+sql)
 	}
 	return cmd
 }
 
 // shellQuote returns s unchanged if it's already shell-safe, else
-// single-quotes it (escaping embedded quotes).
+// single-quotes it (escaping embedded quotes). A word that starts with "="
+// is quoted too: zsh reads =name as the path of the command name.
 func shellQuote(s string) string {
 	if s == "" {
 		return "''"
 	}
-	if shellSafeRe.MatchString(s) {
+	if shellSafeRe.MatchString(s) && s[0] != '=' {
 		return s
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
@@ -155,6 +155,33 @@ var shellSafeRe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
 // SQL goes in double quotes because it usually holds single-quoted
 // literals; $, backtick and backslash would otherwise be expanded.
 var dquoteEscape = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`").Replace
+
+// dquote writes s as one double-quoted shell word. An interactive bash or
+// zsh reads "!" inside double quotes as a reference to its history, and no
+// backslash prevents that in every shell. So the word is closed before a
+// "!", the "!" stands in single quotes, and the word opens again:
+// "a = '"'!'"x'". Before "=" or a blank no shell expands it, so != stays
+// as it is.
+func dquote(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for {
+		i := strings.IndexByte(s, '!')
+		if i < 0 {
+			break
+		}
+		b.WriteString(dquoteEscape(s[:i]))
+		if i+1 < len(s) && (s[i+1] == '=' || s[i+1] == ' ') {
+			b.WriteByte('!')
+		} else {
+			b.WriteString(`"'!'"`)
+		}
+		s = s[i+1:]
+	}
+	b.WriteString(dquoteEscape(s))
+	b.WriteByte('"')
+	return b.String()
+}
 
 // ---------------------------------------------------------------------------
 // SQL form: field → operator → value ⇒ clause. Comfort only — it
