@@ -59,6 +59,7 @@ func FuzzSanitize(f *testing.F) {
 		"soft\u00adhyphen, zero\u200bwidth, \u200e bidi, \ufeffBOM, \u2028 separator",
 		"a\x00b\x07c\x7fd\u0085e\u009bf",
 		"bad \xff\xc2 bytes \xe2\x80\n",
+		"\x1b[1mbold\x1b[0m \x1b[?25l\x1b[2 q\x1b]8;;https://example.org\x1b\\link\x1b]8;;\x1b\\ \x1bc\x1b]0;open\nnext\x1b[3",
 	} {
 		f.Add(s)
 	}
@@ -82,13 +83,10 @@ func FuzzSanitize(f *testing.F) {
 			t.Fatalf("not idempotent:\n%q\n%q\n%q", s, got, again)
 		}
 
-		// Known finding, kept in testdata/fuzz/FuzzSanitize/escape-sequences:
-		// ESC passes for the colours of apex and bat, and with it every
-		// other escape sequence a note holds, such as one that moves the
-		// cursor, clears the screen or sets the window title. Removing them
-		// changes what a pane shows, so it waits for a decision.
+		// A note may colour its text and nothing else: no sequence that
+		// moves the cursor, clears the screen or sets the window title.
 		if !onlyColour(got) {
-			t.Skipf("an escape sequence other than a colour is left: %q -> %q", s, got)
+			t.Fatalf("an escape sequence other than a colour is left: %q -> %q", s, got)
 		}
 	})
 }

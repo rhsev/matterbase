@@ -162,9 +162,17 @@ func (f InputFocus) Active() bool { return f.active }
 // web-clipped notes: the width math counts it 0 (format char), tmux and
 // most terminals draw a visible hyphen. Every pane content must pass
 // through here (or the app's clamp helpers) before it reaches a frame.
-// Newlines and ESC (SGR color sequences) survive; tabs become a space
-// (terminals expand them to 8-column stops, the math counts 0).
+// Newlines survive; tabs become a space (terminals expand them to
+// 8-column stops, the math counts 0).
+//
+// Of the escape sequences only colours and text attributes survive (SGR:
+// ESC [ parameters m), which is what apex and bat send. Every other
+// sequence is removed whole: a note must not move the cursor, clear the
+// screen, set the window title or write to the clipboard.
 func Sanitize(s string) string {
+	if strings.IndexByte(s, 0x1b) >= 0 {
+		s = stripEscapes(s)
+	}
 	return strings.Map(func(r rune) rune {
 		switch {
 		case r == '\n' || r == 0x1b:
@@ -186,4 +194,68 @@ func Sanitize(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// stripEscapes removes every escape sequence that is not an SGR sequence.
+// A sequence that has no end on its line is not one: only its ESC goes and
+// the rest stays as text, so no sequence can swallow a line break.
+func stripEscapes(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for {
+		i := strings.IndexByte(s, 0x1b)
+		if i < 0 {
+			b.WriteString(s)
+			return b.String()
+		}
+		b.WriteString(s[:i])
+		n, keep := escapeLen(s[i:])
+		if keep {
+			b.WriteString(s[i : i+n])
+		}
+		s = s[i+n:]
+	}
+}
+
+// escapeLen measures the escape sequence at the start of s, which begins
+// with ESC, and reports whether it is an SGR sequence.
+func escapeLen(s string) (n int, sgr bool) {
+	if len(s) < 2 {
+		return 1, false
+	}
+	switch s[1] {
+	case '[': // CSI: parameters, intermediates, one final byte
+		i := 2
+		params := true
+		for ; i < len(s) && s[i] >= 0x30 && s[i] <= 0x3f; i++ {
+			if s[i] > ';' { // private markers such as ? < = >
+				params = false
+			}
+		}
+		plain := true
+		for ; i < len(s) && s[i] >= 0x20 && s[i] <= 0x2f; i++ {
+			plain = false
+		}
+		if i >= len(s) || s[i] < 0x40 || s[i] > 0x7e {
+			return 1, false
+		}
+		return i + 1, s[i] == 'm' && params && plain
+	case ']', 'P', 'X', '^', '_': // OSC, DCS, SOS, PM, APC: up to BEL or ESC \
+		for i := 2; i < len(s); i++ {
+			switch {
+			case s[i] == '\n':
+				return 1, false
+			case s[i] == 0x07:
+				return i + 1, false
+			case s[i] == 0x1b && i+1 < len(s) && s[i+1] == '\\':
+				return i + 2, false
+			}
+		}
+		return 1, false
+	}
+	// Any other two-byte sequence, such as ESC c (reset) or ESC 7.
+	if s[1] >= 0x30 && s[1] <= 0x7e {
+		return 2, false
+	}
+	return 1, false
 }
