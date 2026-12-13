@@ -40,8 +40,12 @@ func TestFindCollectionDir(t *testing.T) {
 	t.Run("returns path when jsonl exists", func(t *testing.T) {
 		dir := t.TempDir()
 		col := filepath.Join(dir, "collections")
-		os.Mkdir(col, 0o755)
-		os.WriteFile(filepath.Join(col, "inbox.jsonl"), []byte(`{"type":"ref"}`), 0o644)
+		if err := os.Mkdir(col, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(col, "inbox.jsonl"), []byte(`{"type":"ref"}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		if got := findCollectionDir(dir); got != col {
 			t.Errorf("got %q, want %q", got, col)
 		}
@@ -56,8 +60,12 @@ func TestFindCollectionDir(t *testing.T) {
 	t.Run("returns empty when collections dir has no jsonl", func(t *testing.T) {
 		dir := t.TempDir()
 		col := filepath.Join(dir, "collections")
-		os.Mkdir(col, 0o755)
-		os.WriteFile(filepath.Join(col, "readme.txt"), []byte("nothing"), 0o644)
+		if err := os.Mkdir(col, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(col, "readme.txt"), []byte("nothing"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		if got := findCollectionDir(dir); got != "" {
 			t.Errorf("got %q, want empty", got)
 		}

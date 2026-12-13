@@ -230,7 +230,9 @@ func TestFilterRecordsFulltext(t *testing.T) {
 		if _, ok := cache[md]; !ok {
 			t.Fatal("expected the file to be cached")
 		}
-		os.WriteFile(md, []byte("changed"), 0o644)
+		if err := os.WriteFile(md, []byte("changed"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		got := filterRecordsFulltext([]Record{{"_note_file": md}}, "needle", cache)
 		if len(got) != 1 {
 			t.Errorf("cached content should still match, got %v", got)

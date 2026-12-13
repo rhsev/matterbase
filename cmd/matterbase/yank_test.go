@@ -33,7 +33,9 @@ func hermeticGrubber(t *testing.T) string {
 	t.Setenv("HOME", home)
 	for _, v := range []string{"GRUBBER_NOTES", "GRUBBER_ARRAY_FIELDS", "GRUBBER_EXTENSIONS", "GRUBBER_SET"} {
 		t.Setenv(v, "")
-		os.Unsetenv(v)
+		if err := os.Unsetenv(v); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return filepath.Join(home, ".config", "grubber", "config.yaml")
 }
@@ -191,7 +193,7 @@ func TestYankReturnsTheTableRecords(t *testing.T) {
 					{Label: "active", Query: []string{"status=active"}},
 				},
 			})
-			t.Cleanup(func() { os.Remove(m.cachePath) })
+			t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 			c.setup(&m)
 			assertYankMatchesTable(t, m, c.want)
 		})
@@ -215,7 +217,7 @@ func TestYankWithGrubberSetReturnsTheTableRecords(t *testing.T) {
 	}
 
 	m := newAppModel(&Config{NotesDir: notes, GrubberSet: "notes"})
-	t.Cleanup(func() { os.Remove(m.cachePath) })
+	t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 	if !strings.Contains(m.buildCommand(), "--set notes") {
 		t.Fatalf("yank does not use the set: %s", m.buildCommand())
 	}

@@ -42,7 +42,7 @@ func applySQL(records []Record, where string) ([]Record, string) {
 	if err != nil {
 		return records, "SQL: " + firstLine(err.Error())
 	}
-	defer os.Remove(tmp.Name())
+	defer func() { _ = os.Remove(tmp.Name()) }()
 	numbered := make([]Record, len(records))
 	for i, rec := range records {
 		row := make(Record, len(rec)+1)
@@ -54,7 +54,8 @@ func applySQL(records []Record, where string) ([]Record, string) {
 	}
 	enc := json.NewEncoder(tmp)
 	if err := enc.Encode(numbered); err != nil {
-		tmp.Close()
+		// The encoder's error is the one reported.
+		_ = tmp.Close()
 		return records, "SQL: " + firstLine(err.Error())
 	}
 	tmp.Close()

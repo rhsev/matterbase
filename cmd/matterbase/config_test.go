@@ -105,7 +105,7 @@ func TestReloadKeepsCommandLineOverrides(t *testing.T) {
 	overrides.apply(cfg)
 	m := newAppModel(cfg)
 	m.overrides = overrides
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	next, _ := m.reloadConfig()
 	m = next.(appModel)
@@ -131,7 +131,7 @@ func TestPathArgumentDropsGrubberSet(t *testing.T) {
 	overrides.apply(cfg)
 	m := newAppModel(cfg)
 	m.overrides = overrides
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	check := func(when string) {
 		t.Helper()

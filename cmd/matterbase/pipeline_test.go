@@ -125,7 +125,9 @@ func TestRunPipeline(t *testing.T) {
 
 	t.Run("fulltext narrows display after sql", func(t *testing.T) {
 		md := filepath.Join(t.TempDir(), "a.md")
-		os.WriteFile(md, []byte("contains the needle"), 0o644)
+		if err := os.WriteFile(md, []byte("contains the needle"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		records := []Record{
 			{"_note_file": md, "status": "active"},
 			{"_note_file": "/n/inbox.jsonl", "status": "active"},

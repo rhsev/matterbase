@@ -125,7 +125,8 @@ func newAppModel(cfg *Config) appModel {
 	f, err := os.CreateTemp("", "matterbase-*.jsonl")
 	if err == nil {
 		m.cachePath = f.Name()
-		f.Close()
+		// Nothing was written; extractToJSONL replaces the file later.
+		_ = f.Close()
 	}
 
 	m.table = recordtable.New(recordtable.Config{
@@ -989,7 +990,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "  editor: hx")
 		fmt.Fprintln(os.Stderr, "  array_fields: [tags]")
 	}
-	fs.Parse(os.Args[1:])
+	// ExitOnError: Parse exits on a bad flag and never returns an error.
+	_ = fs.Parse(os.Args[1:])
 
 	if *showVersion {
 		fmt.Printf("matterbase %s\n", version)
@@ -1050,7 +1052,7 @@ func main() {
 // caller exits only after this has returned: os.Exit skips deferred calls.
 func runWithCache(cachePath string, run func() error) error {
 	if cachePath != "" {
-		defer os.Remove(cachePath)
+		defer func() { _ = os.Remove(cachePath) }()
 	}
 	return run()
 }

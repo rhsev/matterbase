@@ -158,7 +158,7 @@ esac`})
 func TestRefreshShowsGrubberFailureInStatus(t *testing.T) {
 	fakeGrubber(t, true)
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	t.Cleanup(func() { os.Remove(m.cachePath) })
+	t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 	m.table.SetRecords([]Record{{"_note_file": "/old.md"}})
 
 	m.finishQuery(m.refreshCmd()().(pipelineDoneMsg))
@@ -181,7 +181,7 @@ func TestEmptyResultIsNoError(t *testing.T) {
 	fakeTools(t, map[string]string{"grubber": `echo "No records found" >&2`})
 	t.Setenv("GRUBBER", "")
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	t.Cleanup(func() { os.Remove(m.cachePath) })
+	t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 
 	m.finishQuery(m.runQueryCmd()().(pipelineDoneMsg))
 	if m.statusErr || !strings.HasPrefix(m.status, "0 records ") {
@@ -211,7 +211,7 @@ esac`})
 func TestScanOvertakenByQueryStillReachesTheTable(t *testing.T) {
 	cacheGrubber(t, false)
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	t.Cleanup(func() { os.Remove(m.cachePath) })
+	t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 
 	scan := m.refreshCmd()
 	query := m.runQueryCmd()
@@ -236,7 +236,7 @@ func TestScanOvertakenByQueryStillReachesTheTable(t *testing.T) {
 func TestQueryOnOldCacheArrivingAfterTheScanIsDropped(t *testing.T) {
 	cacheGrubber(t, false)
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	t.Cleanup(func() { os.Remove(m.cachePath) })
+	t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 
 	scan := m.refreshCmd()
 	query := m.runQueryCmd()
@@ -254,7 +254,7 @@ func TestQueryOnOldCacheArrivingAfterTheScanIsDropped(t *testing.T) {
 func TestFailedScanOvertakenByQueryShowsItsError(t *testing.T) {
 	cacheGrubber(t, true)
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	t.Cleanup(func() { os.Remove(m.cachePath) })
+	t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 
 	scan := m.refreshCmd()
 	query := m.runQueryCmd()

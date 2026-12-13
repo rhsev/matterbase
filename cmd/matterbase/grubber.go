@@ -193,7 +193,8 @@ func writeFileAtomic(path string, data []byte) error {
 		err = os.Rename(tmp.Name(), path)
 	}
 	if err != nil {
-		os.Remove(tmp.Name())
+		// The write has failed already and its error is returned.
+		_ = os.Remove(tmp.Name())
 	}
 	return err
 }

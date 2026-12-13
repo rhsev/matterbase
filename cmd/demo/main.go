@@ -45,7 +45,8 @@ func loadJSONL(path string) ([]recordtable.Record, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	// The file is only read; a failed Close loses nothing.
+	defer func() { _ = f.Close() }()
 
 	var recs []recordtable.Record
 	sc := bufio.NewScanner(f)

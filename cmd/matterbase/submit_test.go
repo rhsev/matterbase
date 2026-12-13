@@ -17,7 +17,7 @@ func TestEnterDoesNotRepeatTheDebouncedQuery(t *testing.T) {
 	for _, focus := range []focusZone{focusFilename, focusFulltext} {
 		for _, pending := range []bool{true, false} {
 			m := newAppModel(&Config{NotesDir: t.TempDir()})
-			t.Cleanup(func() { os.Remove(m.cachePath) })
+			t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 			m.focus = focus
 			before := m.gen
 
@@ -44,7 +44,7 @@ func TestEnterDoesNotRepeatTheDebouncedQuery(t *testing.T) {
 // Enter in the SQL input always runs the query: nothing else does.
 func TestEnterInSQLAlwaysRunsTheQuery(t *testing.T) {
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	t.Cleanup(func() { os.Remove(m.cachePath) })
+	t.Cleanup(func() { _ = os.Remove(m.cachePath) })
 	m.focus = focusSQL
 	before := m.gen
 
@@ -60,7 +60,9 @@ func TestCacheIsRemovedWhenTheProgramFails(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.Close()
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
 
 		if got := runWithCache(f.Name(), func() error { return runErr }); got != runErr {
 			t.Errorf("runWithCache returned %v, want %v", got, runErr)

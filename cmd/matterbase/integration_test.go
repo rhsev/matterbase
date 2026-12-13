@@ -28,8 +28,10 @@ func TestIntegrationRealGrubberData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cache.Close()
-	defer os.Remove(cache.Name())
+	if err := cache.Close(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Remove(cache.Name()) }()
 
 	var extractErr string
 	ok := extractToJSONL(notesDir, cache.Name(), ExtractOpts{}, func(s string) { extractErr = s })
@@ -80,7 +82,7 @@ func TestStartupDeliversRecords(t *testing.T) {
 	}
 
 	m := newAppModel(&Config{NotesDir: dir})
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	var model tea.Model = m
 	cmd := m.Init()

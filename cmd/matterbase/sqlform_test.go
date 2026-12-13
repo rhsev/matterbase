@@ -44,7 +44,7 @@ func TestFocusOrderReachesFormFields(t *testing.T) {
 
 func TestFinishQueryPopulatesFormFieldOptions(t *testing.T) {
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	records := []Record{
 		{"_note_file": "/a.md", "status": "active"},
@@ -60,7 +60,7 @@ func TestFinishQueryPopulatesFormFieldOptions(t *testing.T) {
 
 func TestSQLFormBuildsClauseAndAppendsToSQL(t *testing.T) {
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	m.state.SQLWhere = "amount > 100"
 	m.sqlIn.SetValue(m.state.SQLWhere)
@@ -89,7 +89,7 @@ func TestSQLFormBuildsClauseAndAppendsToSQL(t *testing.T) {
 
 func TestSQLFormWithoutFieldShowsErrorAndKeepsFocus(t *testing.T) {
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	m.focus = focusFormValue
 	// formField has no options yet, so Value() == "" and buildClause fails.
@@ -110,7 +110,7 @@ func TestSQLFormWithoutFieldShowsErrorAndKeepsFocus(t *testing.T) {
 
 func TestSQLFormWithoutOperatorShowsErrorAndKeepsFocus(t *testing.T) {
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	m.formField.SetOptions([]string{"status"})
 	m.formField, _ = m.formField.Update(tea.KeyMsg{Type: tea.KeyRight})
@@ -133,7 +133,7 @@ func TestSQLFormWithoutOperatorShowsErrorAndKeepsFocus(t *testing.T) {
 
 func TestSQLFormIsNullNeedsNoValue(t *testing.T) {
 	m := newAppModel(&Config{NotesDir: t.TempDir()})
-	defer os.Remove(m.cachePath)
+	defer func() { _ = os.Remove(m.cachePath) }()
 
 	m.formField.SetOptions([]string{"binder"})
 	m.formField, _ = m.formField.Update(tea.KeyMsg{Type: tea.KeyRight})

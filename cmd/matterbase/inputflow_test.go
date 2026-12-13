@@ -63,7 +63,7 @@ func newFlowModelWith(t *testing.T, cfg *Config) appModel {
 	m := newAppModel(cfg)
 	t.Cleanup(func() {
 		queryCachedRecordsFn = orig
-		os.Remove(m.cachePath)
+		_ = os.Remove(m.cachePath)
 	})
 	return m
 }

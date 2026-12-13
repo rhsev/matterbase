@@ -236,8 +236,10 @@ func renderWithApex(ctx context.Context, path string, cfg ApexConfig, tmpContent
 		if err != nil {
 			return ""
 		}
-		defer os.Remove(f.Name())
-		defer f.Close()
+		// The file is a copy for apex. A failed Close or Remove leaves a
+		// temp file behind and changes nothing the user sees.
+		defer func() { _ = os.Remove(f.Name()) }()
+		defer func() { _ = f.Close() }()
 		if _, err := f.WriteString(*tmpContent); err != nil {
 			return ""
 		}

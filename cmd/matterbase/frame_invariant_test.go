@@ -78,7 +78,7 @@ func TestFrameNeverExceedsTerminal(t *testing.T) {
 		W, H := size[0], size[1]
 		t.Run(fmt.Sprintf("%dx%d", W, H), func(t *testing.T) {
 			m := newAppModel(&Config{NotesDir: dir})
-			defer os.Remove(m.cachePath)
+			defer func() { _ = os.Remove(m.cachePath) }()
 			var model tea.Model = m
 			model, _ = model.Update(tea.WindowSizeMsg{Width: W, Height: H})
 			model = drainCmds(model, func() tea.Msg { return refreshRequestMsg{} })
