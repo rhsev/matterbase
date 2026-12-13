@@ -718,9 +718,6 @@ func FuzzViewFrame(f *testing.F) {
 				t.Skip("grubber prints no null record")
 			}
 		}
-		// Every error the pipeline reports is one line (firstLine, and the
-		// first line of stderr in basekit/exec).
-		errText = firstLine(errText)
 		width, height := 60+int(w), 16+int(h)
 
 		m := newAppModel(&Config{
@@ -739,16 +736,6 @@ func FuzzViewFrame(f *testing.F) {
 			t.Helper()
 			am := model.(appModel)
 			view := am.render()
-			// Known finding, kept in testdata/fuzz/FuzzViewFrame/sql-with-line-break:
-			// the top bar shows the yank command on one line and cuts it at
-			// the width, but a line break in it stays. A config with a
-			// multi-line sql, or a preset query with a line break, makes the
-			// frame one line higher than the terminal. Folding the command
-			// to one line changes what the top bar shows, so it waits for a
-			// decision.
-			if got := lipgloss.Height(view); got > height && strings.Contains(am.buildCommand(), "\n") {
-				t.Skipf("%s: line break in the yank command, the frame is %d lines, the terminal %d", step, got, height)
-			}
 			// Known finding, kept in testdata/fuzz/FuzzViewFrame/picker-with-many-fields:
 			// the column picker lists every field of the records and is
 			// not cut to the terminal. With more fields than the terminal

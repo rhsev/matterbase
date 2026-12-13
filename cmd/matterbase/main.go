@@ -893,6 +893,16 @@ func clampWidth(s string, width int) string {
 	return lipgloss.NewStyle().MaxWidth(width).Render(frame.Sanitize(s))
 }
 
+// oneLine puts s on one line: every run of line breaks becomes a blank.
+// The top bar and the status line are one row each, and what they show
+// can hold a line break: a multi-line sql in the config, a path, an error.
+func oneLine(s string) string {
+	if !strings.ContainsAny(s, "\r\n") {
+		return s
+	}
+	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == '\n' || r == '\r' }), " ")
+}
+
 // clampBox truncates pane content to its box in both dimensions. Width
 // overflow wraps and height overflow scrolls the whole terminal — either
 // desyncs Bubble Tea's renderer, so no pane content may ever exceed its
@@ -920,7 +930,7 @@ func (m appModel) render() string {
 	// long yank command across several lines and break the fixed-height
 	// topbar row).
 	topbar := lipgloss.NewStyle().Padding(0, 1).MaxWidth(s.Width).
-		Render(sectionLabel.Render("y ⇒ ") + frame.Sanitize(m.buildCommand()))
+		Render(sectionLabel.Render("y ⇒ ") + frame.Sanitize(oneLine(m.buildCommand())))
 
 	formFocused := m.focus == focusFormField || m.focus == focusFormOp || m.focus == focusFormValue
 	builderSections := []string{
@@ -960,7 +970,7 @@ func (m appModel) render() string {
 	if m.statusErr {
 		statusStyle = theme.StatusError
 	}
-	statusLine := statusStyle.Width(s.Width).Render(clampWidth(m.status, s.Width-2))
+	statusLine := statusStyle.Width(s.Width).Render(clampWidth(oneLine(m.status), s.Width-2))
 	hintLine := footerHintStyle.Width(s.Width).Render(clampWidth(keyHints, s.Width-2))
 	status := statusLine + "\n" + hintLine
 

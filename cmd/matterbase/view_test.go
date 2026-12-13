@@ -35,3 +35,40 @@ func TestClampWidthTruncatesEveryLine(t *testing.T) {
 		t.Errorf("clampWidth must not add or remove lines, got %d newlines, want 1", strings.Count(got, "\n"))
 	}
 }
+
+// A multi-line sql from the config must not make the top bar or the status
+// line a second row. The yanked command keeps its line break.
+func TestLineBreaksStayOutOfTopBarAndStatus(t *testing.T) {
+	m := newFlowModelWith(t, &Config{NotesDir: t.TempDir(), SQL: "a = 1\nAND b = 2"})
+	m.width, m.height = 300, 24
+	m.applyLayout()
+	m.status = "Copied: " + m.buildCommand()
+
+	if !strings.Contains(m.buildCommand(), "a = 1\nAND b = 2") {
+		t.Errorf("the yank command lost its line break: %q", m.buildCommand())
+	}
+	lines := strings.Split(m.render(), "\n")
+	if len(lines) != 24 {
+		t.Fatalf("frame is %d lines, terminal 24", len(lines))
+	}
+	if !strings.Contains(lines[0], "a = 1 AND b = 2") {
+		t.Errorf("top bar: %q", lines[0])
+	}
+	if !strings.Contains(lines[22], "Copied: ") {
+		t.Errorf("status line: %q", lines[22])
+	}
+}
+
+func TestOneLine(t *testing.T) {
+	for in, want := range map[string]string{
+		"plain":           "plain",
+		"a\nb":            "a b",
+		"a\r\n\nb\n":      "a b",
+		"\nleading":       "leading",
+		"keeps  blanks\n": "keeps  blanks",
+	} {
+		if got := oneLine(in); got != want {
+			t.Errorf("oneLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
