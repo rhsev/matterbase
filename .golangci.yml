@@ -1,0 +1,24 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      # Correctness and simplification checks. The style (ST) and quick-fix
+      # (QF) groups are left out.
+      checks: ["all", "-ST*", "-QF*"]
+
+  exclusions:
+    rules:
+      # applySQL writes the records to a temp file for DuckDB and does not
+      # report a failed Close of it. Returning that error would add a new
+      # error message to the status line, which is a change in behaviour.
+      - path: cmd/matterbase/pipeline\.go
+        linters: [errcheck]
+        text: "Error return value of `tmp.Close` is not checked"
