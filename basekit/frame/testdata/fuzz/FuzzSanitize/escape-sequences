@@ -1,0 +1,2 @@
+go test fuzz v1
+string("\x1b[2J\x1b[10A\x1b]52;c;aGk=\a\x1b]0;title\x1b\\")
