@@ -65,6 +65,19 @@ the [DuckDB](https://duckdb.org) CLI for SQL.
 
 ## Installation
 
+With [Homebrew](https://brew.sh) on macOS:
+
+```
+brew tap rhsev/tap
+brew trust rhsev/tap
+brew install matterbase
+```
+
+This also installs grubber. `brew trust` is needed once, because the formula
+depends on another one from the same tap.
+
+With Go:
+
 ```
 go install github.com/rhsev/matterbase/cmd/matterbase@latest
 ```
