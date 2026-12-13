@@ -89,6 +89,8 @@ func (m *model) openPicker() {
 		items = append(items, togglelist.Item{Label: k, Active: shown[k]})
 	}
 	m.picker = togglelist.New(items)
+	// The panel takes six lines of its own; a longer list scrolls.
+	m.picker.SetHeight(max(m.height-2-6, 1))
 	m.picking = true
 }
 

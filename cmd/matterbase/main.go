@@ -774,7 +774,15 @@ func (m *appModel) openPicker() {
 		items = append(items, togglelist.Item{Label: k, Active: shown[k]})
 	}
 	m.picker = togglelist.New(items)
+	m.picker.SetHeight(m.pickerHeight())
 	m.picking = true
+}
+
+// pickerHeight is the number of columns the picker lists at once: the
+// terminal's height less its border, title, hint and the two blank lines.
+// A longer list scrolls.
+func (m appModel) pickerHeight() int {
+	return max(m.height-6, 1)
 }
 
 // updatePicking takes the keys and toggles while the column picker is
@@ -822,6 +830,7 @@ func (m *appModel) applyLayout() {
 	}
 	// The builder pane offers BuilderWidth minus 2 (padding) columns of
 	// content; wider input boxes hard-wrap into broken border fragments.
+	m.picker.SetHeight(m.pickerHeight())
 	inputWidth := s.BuilderWidth - 2
 	m.sqlIn.SetWidth(inputWidth)
 	m.formField.SetWidth(inputWidth)
@@ -977,11 +986,17 @@ func (m appModel) render() string {
 	content := frame.JoinColumn(topbar, main, status)
 
 	if m.picking {
+		title := theme.Title.Render("columns")
+		if from, to := m.picker.Visible(); to-from < len(m.picker.Items()) {
+			title += sectionLabel.Render(fmt.Sprintf("  %d–%d of %d", from+1, to, len(m.picker.Items())))
+		}
 		panel := theme.PaneFocused.Padding(0, 1).Render(
-			theme.Title.Render("columns") + "\n\n" + m.picker.View() +
+			title + "\n\n" + m.picker.View() +
 				"\n\n" + sectionLabel.Render("space toggle · backspace clear all · esc close"),
 		)
-		content = lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, panel)
+		// The panel is cut like every pane: a field name wider than the
+		// terminal must not widen the frame.
+		content = lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, clampBox(panel, m.width, m.height))
 	}
 
 	return content

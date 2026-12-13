@@ -734,16 +734,7 @@ func FuzzViewFrame(f *testing.F) {
 
 		check := func(step string) {
 			t.Helper()
-			am := model.(appModel)
-			view := am.render()
-			// Known finding, kept in testdata/fuzz/FuzzViewFrame/picker-with-many-fields:
-			// the column picker lists every field of the records and is
-			// not cut to the terminal. With more fields than the terminal
-			// has rows the frame is higher than the terminal. A picker
-			// that scrolls is a new behaviour, so it waits for a decision.
-			if got := lipgloss.Height(view); got > height && am.picking {
-				t.Skipf("%s: the column picker makes the frame %d lines, the terminal has %d", step, got, height)
-			}
+			view := model.(appModel).render()
 			if got := lipgloss.Height(view); got != height {
 				t.Fatalf("%s: the frame is %d lines, the terminal %d\n%s", step, got, height, view)
 			}

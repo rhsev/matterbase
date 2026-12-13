@@ -117,3 +117,53 @@ func TestClearWithDeleteAndCtrlU(t *testing.T) {
 		}
 	}
 }
+
+func TestHeightScrollsWithTheCursor(t *testing.T) {
+	var many []Item
+	for _, l := range []string{"a", "b", "c", "d", "e", "f", "g"} {
+		many = append(many, Item{Label: l})
+	}
+	m := New(many)
+	m.SetHeight(3)
+	lines := func() []string { return strings.Split(m.View(), "\n") }
+
+	if got := lines(); len(got) != 3 || !strings.Contains(got[0], "a") || !strings.Contains(got[2], "c") {
+		t.Fatalf("at the top: %q", got)
+	}
+	for range 4 {
+		m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	}
+	// The cursor is on e, the last line shown.
+	if from, to := m.Visible(); from != 2 || to != 5 {
+		t.Fatalf("after four steps down: items %d to %d, want 2 to 5", from, to)
+	}
+	if got := lines(); len(got) != 3 || !strings.Contains(got[2], "e") {
+		t.Fatalf("after four steps down: %q", got)
+	}
+	for range 4 {
+		m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	}
+	if from, _ := m.Visible(); from != 0 {
+		t.Fatalf("back at the top: first item %d", from)
+	}
+
+	// A toggle reaches the item under the cursor, also when it is scrolled.
+	for range 6 {
+		m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	}
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if got := m.ActiveLabels(); len(got) != 1 || got[0] != "g" {
+		t.Fatalf("ActiveLabels = %v, want [g]", got)
+	}
+
+	// A shorter list, or no height, shows every item.
+	m.SetItems(many[:2])
+	if got := lines(); len(got) != 2 {
+		t.Fatalf("two items: %q", got)
+	}
+	m.SetItems(many)
+	m.SetHeight(0)
+	if got := lines(); len(got) != 7 {
+		t.Fatalf("without a height: %d lines, want 7", len(got))
+	}
+}
