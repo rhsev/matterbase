@@ -20,6 +20,9 @@ A typical workflow is to activate the `contacts` preset, add
 Appending `| jq -r '.[] | .name + " " + .birthday'` turns it into a plain
 list.
 
+An example with contracts is in the article
+[Notes as a database](https://rhsev.com/notes-as-a-database/).
+
 ```
 ┌─ grubber … | duckdb 'SQL'  (y to copy) ──────────────────────────────┐
 ├────────────────┬────────────────────────────┬────────────────────────┤
