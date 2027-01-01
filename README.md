@@ -87,8 +87,9 @@ go install github.com/rhsev/matterbase/cmd/matterbase@latest
 
 Binaries for macOS arm64/amd64 and Linux amd64/arm64 are on the
 [releases](https://github.com/rhsev/matterbase/releases) page. After download,
-`chmod +x` the file and put it on `PATH`. macOS quarantines browser downloads,
-which `xattr -d com.apple.quarantine matterbase-*` lifts.
+`chmod +x` the file and put it on `PATH`. From 0.11.1 on, the macOS binaries are
+signed with a Developer ID and notarized by Apple. They start without clearing
+the quarantine flag. On the first start macOS checks the notarization online.
 
 ## Usage
 
