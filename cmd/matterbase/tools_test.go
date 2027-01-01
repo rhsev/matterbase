@@ -3,9 +3,13 @@ package main
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
+
+	"charm.land/lipgloss/v2"
 )
 
 // fakeTools puts executable shell scripts named after the keys of tools on
@@ -83,10 +87,29 @@ func TestRenderCompactWithoutApexShowsMarkdown(t *testing.T) {
 func TestApexGetsConfiguredFlags(t *testing.T) {
 	fakeTools(t, map[string]string{"apex": `echo "$@"`})
 	md := writeFile(t, "n.md", "x\n")
-	got := renderWithApex(context.Background(), md, ApexConfig{Theme: "nord256", Width: 72, CodeHighlight: "pygments", CodeHighlightTheme: "nord"}, nil)
-	for _, want := range []string{"--theme nord256", "--width 72", "--code-highlight pygments", "--code-highlight-theme nord"} {
+	got := renderWithApex(context.Background(), md, ApexConfig{Theme: "nord256", CodeHighlight: "pygments", CodeHighlightTheme: "nord"}, nil)
+	for _, want := range []string{"--theme nord256", "--code-highlight pygments", "--code-highlight-theme nord"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("apex called with %q, missing %q", strings.TrimSpace(got), want)
+		}
+	}
+}
+
+// The real tool, where it is installed.
+func TestApexKeepsCharactersWhole(t *testing.T) {
+	if _, err := exec.LookPath("apex"); err != nil {
+		t.Skip("apex is not installed")
+	}
+	md := writeFile(t, "n.md", "---\nsource: /"+strings.Repeat("x", 90)+"\n---\n\n"+strings.Repeat("größere Geräte prüfen ", 10)+"\n")
+	for _, width := range []int{30, 56, 80} {
+		got := renderWithApex(context.Background(), md, ApexConfig{Width: width}, nil)
+		if got == "" || !utf8.ValidString(got) {
+			t.Errorf("width %d: empty or a character cut in half:\n%q", width, got)
+		}
+		for _, line := range strings.Split(got, "\n") {
+			if w := lipgloss.Width(line); w > width {
+				t.Errorf("width %d: line is %d wide: %q", width, w, line)
+			}
 		}
 	}
 }

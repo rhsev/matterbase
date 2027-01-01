@@ -16,6 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	bkexec "github.com/rhsev/matterbase/basekit/exec"
+	previewpane "github.com/rhsev/matterbase/basekit/preview"
 )
 
 var (
@@ -226,9 +227,14 @@ func withTermEnv() []string {
 	return env
 }
 
+// apexNoWrap is wider than any line of a note.
+const apexNoWrap = 1 << 20
+
 // renderWithApex renders path (or tmpContent, written to a .md tempfile
 // when non-nil) via apex. Returns ANSI text, or "" if apex is
-// unavailable or fails. Cancelling ctx stops apex.
+// unavailable or fails. Cancelling ctx stops apex. The text is wrapped to
+// cfg.Width here: apex 1.1.65 counts bytes, so it breaks lines early and
+// cuts an umlaut or a rule character in half.
 func renderWithApex(ctx context.Context, path string, cfg ApexConfig, tmpContent *string) string {
 	renderPath := path
 	if tmpContent != nil {
@@ -255,14 +261,12 @@ func renderWithApex(ctx context.Context, path string, cfg ApexConfig, tmpContent
 	if cfg.Theme != "" {
 		args = append(args, "--theme", cfg.Theme)
 	}
-	if cfg.Width > 0 {
-		args = append(args, "--width", strconv.Itoa(cfg.Width))
-	}
+	args = append(args, "--width", strconv.Itoa(apexNoWrap))
 	out, err := bkexec.Run(ctx, 10*time.Second, withTermEnv(), "apex", args...)
 	if err != nil {
 		return ""
 	}
-	return string(out)
+	return previewpane.Wrap(string(out), cfg.Width)
 }
 
 // renderWithBat syntax-highlights path via bat. Returns ANSI text or "".

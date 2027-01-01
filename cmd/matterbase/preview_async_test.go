@@ -4,6 +4,9 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 // previewModel is a sized model with one markdown note under the cursor
@@ -91,5 +94,44 @@ func TestCancelledRenderStartsNoRenderer(t *testing.T) {
 	cancel()
 	if got := renderWithApex(ctx, note, ApexConfig{}, nil); got != "" {
 		t.Errorf("a cancelled render returned %q", got)
+	}
+}
+
+// The text is wrapped to the pane, and again when the pane gets another
+// width. apex_width pins it.
+func TestPreviewIsWrappedToThePane(t *testing.T) {
+	m := previewModel(t)
+	fakeTools(t, map[string]string{"apex": "echo '" + strings.Repeat("größere Geräte ", 20) + "'"})
+	widest := func(cmd tea.Cmd) int {
+		t.Helper()
+		if cmd == nil {
+			t.Fatal("no render was started")
+		}
+		w := 0
+		for _, line := range strings.Split(cmd().(previewDoneMsg).content, "\n") {
+			w = max(w, lipgloss.Width(strings.TrimRight(line, " ")))
+		}
+		return w
+	}
+	if w := widest(m.updatePreview()); w > m.prev.Width() || w < m.prev.Width()-15 {
+		t.Errorf("text is %d wide in a pane of %d", w, m.prev.Width())
+	}
+
+	before, gen := m.prev.Width(), m.previewGen
+	next, _ := m.Update(tea.WindowSizeMsg{Width: m.width - 30, Height: m.height})
+	m = next.(appModel)
+	if m.prev.Width() == before || m.previewGen == gen {
+		t.Errorf("a narrower pane (%d, was %d) did not render again", m.prev.Width(), before)
+	}
+	gen = m.previewGen
+	next, _ = m.Update(tea.WindowSizeMsg{Width: m.width, Height: m.height - 2})
+	m = next.(appModel)
+	if m.previewGen != gen {
+		t.Error("a change of the height alone rendered again")
+	}
+
+	m.apex.Width = 24
+	if w := widest(m.updatePreview()); w > 24 {
+		t.Errorf("apex_width 24 gives lines of %d", w)
 	}
 }

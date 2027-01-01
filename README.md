@@ -106,7 +106,7 @@ With `PATH`, `grubber_set` is ignored and the yank names the directory.
 notes_dir: ~/Notes/Work        # directory of record sources
 editor: hx                     # editor command, arguments allowed ("code -w")
 apex_theme: nord256            # apex theme name (optional)
-apex_width: 80                 # apex --width value (optional)
+apex_width: 80                 # wrap the preview here (default: the width of its pane)
 apex_code_highlight: pygments  # apex --code-highlight tool (optional)
 apex_code_highlight_theme: nord  # its theme (optional)
 grubber_search_mode: all       # all | frontmatter | blocks_only  (default: all)

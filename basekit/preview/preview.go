@@ -33,8 +33,8 @@ func (m *Model) SetTitle(title, mode string) {
 }
 
 // SetContent replaces the viewport body and scrolls back to the top. Content
-// must already be wrapped to the current width — apex/bat take a width flag
-// for this, the viewport does not re-wrap ANSI content on its own.
+// must already be wrapped to the current width (see Wrap and Width), the
+// viewport does not re-wrap ANSI content on its own.
 func (m *Model) SetContent(ansi string) {
 	m.vp.SetContent(ansi)
 	m.vp.GotoTop()
@@ -65,6 +65,9 @@ func (m *Model) SetSize(w, h int) {
 	m.vp.SetWidth(w)
 	m.vp.SetHeight(max(h-2, 0))
 }
+
+// Width is the content width the pane was given.
+func (m Model) Width() int { return m.vp.Width() }
 
 // View renders the title line and viewport, or "" when hidden — hidden
 // panes drop out cleanly when passed straight into frame.JoinRow.

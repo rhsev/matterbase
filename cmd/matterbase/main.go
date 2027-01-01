@@ -380,6 +380,9 @@ func (m *appModel) updatePreview() tea.Cmd {
 		return nil
 	}
 	mode, apex, mmd := m.previewMode, m.apex, m.mmd
+	if apex.Width <= 0 {
+		apex.Width = m.prev.Width()
+	}
 	if !previewReadsFile(rec, mode) {
 		title, content := renderPreview(context.Background(), rec, mode, apex, mmd)
 		m.prev.SetTitle(title, mode)
@@ -421,11 +424,16 @@ func (m appModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+		before := m.prev.Width()
 		m.applyLayout()
+		var cmd tea.Cmd
+		if m.prev.Width() != before {
+			cmd = m.updatePreview() // the text is wrapped to the pane
+		}
 		// A full repaint: after a resize the terminal may hold rows the
 		// renderer no longer accounts for. ClearScreen has every row
 		// written again from a known state.
-		return m, tea.ClearScreen
+		return m, tea.Batch(tea.ClearScreen, cmd)
 
 	case refreshRequestMsg:
 		return m, m.refreshCmd()
