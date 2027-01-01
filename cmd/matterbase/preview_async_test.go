@@ -98,7 +98,7 @@ func TestCancelledRenderStartsNoRenderer(t *testing.T) {
 }
 
 // The text is wrapped to the pane, and again when the pane gets another
-// width. apex_width pins it.
+// width.
 func TestPreviewIsWrappedToThePane(t *testing.T) {
 	m := previewModel(t)
 	fakeTools(t, map[string]string{"apex": "echo '" + strings.Repeat("größere Geräte ", 20) + "'"})
@@ -128,10 +128,5 @@ func TestPreviewIsWrappedToThePane(t *testing.T) {
 	m = next.(appModel)
 	if m.previewGen != gen {
 		t.Error("a change of the height alone rendered again")
-	}
-
-	m.apex.Width = 24
-	if w := widest(m.updatePreview()); w > 24 {
-		t.Errorf("apex_width 24 gives lines of %d", w)
 	}
 }

@@ -172,7 +172,7 @@ func (m *appModel) applyConfig(cfg *Config) {
 	m.tableColumns = cfg.TableColumns
 	m.columnWidths = cfg.ColumnWidths
 	m.apex = ApexConfig{
-		Theme: cfg.ApexTheme, Width: cfg.ApexWidth,
+		Theme:         cfg.ApexTheme,
 		CodeHighlight: cfg.ApexCodeHighlight, CodeHighlightTheme: cfg.ApexCodeHighlightTheme,
 	}
 	m.collectionDir = findCollectionDir(m.notesDir)
@@ -380,9 +380,7 @@ func (m *appModel) updatePreview() tea.Cmd {
 		return nil
 	}
 	mode, apex, mmd := m.previewMode, m.apex, m.mmd
-	if apex.Width <= 0 {
-		apex.Width = m.prev.Width()
-	}
+	apex.Width = m.prev.Width()
 	if !previewReadsFile(rec, mode) {
 		title, content := renderPreview(context.Background(), rec, mode, apex, mmd)
 		m.prev.SetTitle(title, mode)

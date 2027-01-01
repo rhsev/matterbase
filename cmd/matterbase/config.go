@@ -34,7 +34,6 @@ type Config struct {
 	TableColumns           []string       `yaml:"table_columns"`
 	ColumnWidths           map[string]int `yaml:"column_widths"`
 	ApexTheme              string         `yaml:"apex_theme"`
-	ApexWidth              int            `yaml:"apex_width"`
 	ApexCodeHighlight      string         `yaml:"apex_code_highlight"`
 	ApexCodeHighlightTheme string         `yaml:"apex_code_highlight_theme"`
 

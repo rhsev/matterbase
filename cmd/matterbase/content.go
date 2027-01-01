@@ -199,7 +199,8 @@ func splitFrontmatter(content string, mmd bool) (string, string, map[string]bool
 	return "", content, keys
 }
 
-// ApexConfig mirrors matterbase's apex_* config keys.
+// ApexConfig holds matterbase's apex_* config keys and the width of the
+// preview pane.
 type ApexConfig struct {
 	Theme              string
 	Width              int
